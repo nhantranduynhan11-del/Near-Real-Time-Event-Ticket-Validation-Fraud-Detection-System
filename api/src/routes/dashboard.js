@@ -19,7 +19,6 @@ router.get('/live', authenticate, requireRole('EVENT_SUPERVISOR'), async (req, r
 
     const pool = await db.getPool();
 
-    // 1. Lấy thông tin Event
     const eventRes = await pool.request()
       .input('id', sql.NVarChar, eventId)
       .query(`
@@ -35,7 +34,6 @@ router.get('/live', authenticate, requireRole('EVENT_SUPERVISOR'), async (req, r
     eventData.admission_start = dbToVietnamISO(eventData.admission_start);
     eventData.admission_end = dbToVietnamISO(eventData.admission_end);
 
-    // 2. Lấy tổng quan (đọc từ Gold Event Stats)
     const totalsRes = await pool.request()
       .input('id', sql.NVarChar, eventId)
       .query(`
@@ -56,7 +54,6 @@ router.get('/live', authenticate, requireRole('EVENT_SUPERVISOR'), async (req, r
     const t = totalsRes.recordset[0];
     const fraudRate = t.total_scans > 0 ? (t.fraud_count / t.total_scans) : 0;
 
-    // 3. Lấy thống kê theo cổng (đọc từ Gold Gate Stats)
     const gatesRes = await pool.request()
       .input('id', sql.NVarChar, eventId)
       .query(`
@@ -88,7 +85,6 @@ router.get('/live', authenticate, requireRole('EVENT_SUPERVISOR'), async (req, r
       updated_at: g.updated_at ? dbToVietnamISO(g.updated_at) : null
     }));
 
-    // 4. Lấy cảnh báo mới nhất (đọc từ Gold Alert)
     const alertsRes = await pool.request()
       .input('id', sql.NVarChar, eventId)
       .input('limit', sql.Int, alertsLimit)

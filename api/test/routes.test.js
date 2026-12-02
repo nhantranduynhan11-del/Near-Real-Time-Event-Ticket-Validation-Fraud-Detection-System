@@ -1,6 +1,5 @@
 'use strict';
 
-// Test route với DB giả: kiểm tra wiring Express, auth, QR và dạng phản hồi.
 process.env.JWT_SECRET = '0123456789abcdef0123456789abcdef';
 process.env.JWT_EXPIRES_IN = '12h';
 process.env.QR_HMAC_SECRET = 'abcdef0123456789abcdef0123456789';
@@ -321,7 +320,7 @@ test('POST /api/scan kiểm chữ ký, ghi đè ticket_id và trả kết quả'
   assert.equal(body.entry, 'ALLOW');
   assert.equal(body.ticket_assigned_gate_id, null);
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].ticket_id, 'TK001'); // lấy từ QR, không lấy TK999 của client
+  assert.equal(sent[0].ticket_id, 'TK001');
   assert.equal(sent[0].decode_error, false);
   assert.equal(sent[0].operator_id, 'OP_A');
 });
@@ -436,7 +435,6 @@ test('GET /api/scan/:id lạ trả 404 SCAN_NOT_FOUND', async () => {
   assert.equal((await res.json()).error.code, 'SCAN_NOT_FOUND');
 });
 
-// --- TEST CHO C1 ---
 test('C1: Khi scan_result là USED, phải trả về previous_scan_gate_id và time_since_previous_scan_ms', async () => {
   sent.length = 0;
   scanRow = {
@@ -497,7 +495,6 @@ test('C1: Khi scan_result KHÁC USED, hai trường này phải là null', async
   assert.equal(body.time_since_previous_scan_ms, null);
 });
 
-// --- TEST CHO C2 ---
 test('C2: GET /api/dashboard/live không token phải trả về 401', async () => {
   const res = await call('/api/dashboard/live');
   assert.equal(res.status, 401);

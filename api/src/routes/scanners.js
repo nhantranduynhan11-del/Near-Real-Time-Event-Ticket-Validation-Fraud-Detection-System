@@ -11,7 +11,6 @@ router.use(authenticate);
 
 const ID_RE = /^[A-Z0-9_]{1,20}$/;
 
-// Trang quét cần danh sách máy quét theo cổng; cả hai vai trò đều đọc được.
 router.get('/', async (req, res, next) => {
   try {
     const gateId = req.query.gate_id;

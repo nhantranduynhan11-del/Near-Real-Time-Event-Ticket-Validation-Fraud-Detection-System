@@ -1,12 +1,6 @@
--- C3: Database security.
--- This wrapper initializes both dedicated database accounts.
--- Required sqlcmd variables: ApiPass and SparkPass.
---
--- For independent initialization, use:
---   security_api.sql   with ApiPass
---   security_spark.sql with SparkPass
---
--- Run this wrapper from the database directory.
+-- Chạy từ thư mục database và truyền ApiPass, SparkPass cho sqlcmd.
+-- Để tạo từng tài khoản riêng, chạy security_api.sql với ApiPass
+-- hoặc security_spark.sql với SparkPass.
 
 :ON ERROR EXIT
 

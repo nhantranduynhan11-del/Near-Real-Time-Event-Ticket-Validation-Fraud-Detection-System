@@ -81,8 +81,7 @@ def db_settings():
     )
 
 
-# Quyền tối thiểu Spark cần (khớp ma trận đọc/ghi ở file 15 mục 6 và các câu SQL trong
-# spark/silver_scan_events.py). Thiếu quyền bắt buộc thì Silver hỏng giữa chừng, nên kiểm từ đầu.
+# Thiếu quyền trong danh sách này thì Spark dừng trước khi chạy Silver.
 REQUIRED_PERMISSIONS = [
     ("dbo.ticket", "SELECT", "tra vé, khóa vé trong giao dịch"),
     ("dbo.ticket", "UPDATE", "đổi ticket_status"),
@@ -135,10 +134,9 @@ def build_spark() -> SparkSession:
             .config("spark.sql.session.timeZone", SESSION_TZ)
             .config("spark.sql.parquet.outputTimestampType", "TIMESTAMP_MICROS")
             .config("spark.sql.shuffle.partitions", "2")
-            .config("spark.scheduler.mode", "FAIR")          # hai query chia đều 2 lõi
+            .config("spark.scheduler.mode", "FAIR")          # Cho Bronze và Silver chia sẻ tài nguyên.
             .config("spark.ui.showConsoleProgress", "false")
-            # PySpark 4 mặc định ghi lại vị trí dòng code cho mỗi Column (inspect.stack()), làm dựng
-            # plan Silver chậm thêm ~0.4-2 giây mỗi batch. Tắt đi: chỉ mất thông tin gỡ lỗi.
+            # Tắt ghi vị trí tạo Column của PySpark 4 để Silver dựng plan nhanh hơn.
             .config("spark.python.sql.dataFrameDebugging.enabled", "false")
             .config("spark.jars.packages", f"{KAFKA_PACKAGE},{MSSQL_JDBC_PACKAGE}")
             .getOrCreate())
@@ -156,7 +154,7 @@ def wait_for_db(db, event_id, timeout_s=180):
             if ev:
                 return
             problem = f"chưa có sự kiện {event_id} trong bảng event (seed.sql chưa nạp?)"
-        except Exception as exc:  # noqa: BLE001 - chưa nối được thì chờ tiếp
+        except Exception as exc:  # noqa: BLE001 - chờ SQL Server sẵn sàng
             problem = str(exc).splitlines()[0][:200]
             db.close()
         if time.time() > deadline:
@@ -203,7 +201,7 @@ def supervise(spark, starters, once):
     while any(q.isActive for q in queries.values()):
         try:
             spark.streams.awaitAnyTermination()
-        except Exception:  # noqa: BLE001 - xem lỗi từng query ở dưới
+        except Exception:  # noqa: BLE001 - đọc lỗi từ từng query bên dưới
             pass
         spark.streams.resetTerminated()
         for name, q in list(queries.items()):
@@ -211,7 +209,7 @@ def supervise(spark, starters, once):
                 continue
             err = q.exception()
             if err is None:
-                continue  # dừng bình thường (--once đã xử lý xong)
+                continue
             print(f"[pipeline] query {name} dừng vì lỗi: {str(err).splitlines()[0][:500]}", flush=True)
             if once or restarts[name] >= MAX_RESTARTS:
                 for other in queries.values():
@@ -226,7 +224,7 @@ def supervise(spark, starters, once):
 
 
 def _stop_on_sigterm(signum, frame):  # noqa: ARG001
-    raise KeyboardInterrupt  # kill <pid> (reset.sh) dừng gọn như Ctrl+C
+    raise KeyboardInterrupt  # Dùng chung luồng dọn dẹp với Ctrl+C.
 
 
 def main(argv=None):
@@ -256,8 +254,8 @@ def main(argv=None):
             check_permissions(db, settings["user"])
             job = SilverJob(spark, db, event_id, args.bootstrap, args.dlq_topic,
                             gold_hook=gold.refresh_gold)
-            job.warm_up()                    # để lượt quét đầu tiên không phải chờ JVM "nóng máy"
-            job.refresh_gold(batch_id=None)  # bù Gold lúc khởi động
+            job.warm_up()                    # Làm nóng JVM trước lượt quét đầu tiên.
+            job.refresh_gold(batch_id=None)  # Tính lại Gold từ dữ liệu đã có.
             starters["silver"] = lambda: start_silver(spark, args, job)
         supervise(spark, starters, args.once)
     except KeyboardInterrupt:

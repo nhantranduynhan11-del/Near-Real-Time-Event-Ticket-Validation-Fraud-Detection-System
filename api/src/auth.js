@@ -6,10 +6,6 @@ const { ApiError, unauthorized, forbidden } = require('./errors');
 
 const BEARER_RE = /^Bearer\s+(.+)$/i;
 
-/**
- * Ký JWT cho một người dùng đã đăng nhập.
- * Claim `sub` = user_id, `role` = vai trò (file 15 mục 0).
- */
 function signAccessToken(user) {
   const token = jwt.sign(
     { sub: user.user_id, role: user.role },
@@ -20,10 +16,6 @@ function signAccessToken(user) {
   return { token, expiresIn: payload.exp - payload.iat };
 }
 
-/**
- * Middleware xác thực: gắn req.user = { user_id, role }.
- * Thiếu token / token hỏng → 401 UNAUTHENTICATED; hết hạn → 401 TOKEN_EXPIRED.
- */
 function authenticate(req, res, next) {
   const header = req.get('authorization') || '';
   const match = BEARER_RE.exec(header);
@@ -49,10 +41,7 @@ function authenticate(req, res, next) {
   return next();
 }
 
-/**
- * Middleware phân quyền theo vai trò. Phải đứng sau authenticate.
- * Có token nhưng sai vai trò → 403 FORBIDDEN (file 15 mục 0).
- */
+// Đặt sau authenticate để req.user đã có vai trò cần kiểm tra.
 function requireRole(...roles) {
   const allowed = new Set(roles);
   return function checkRole(req, res, next) {

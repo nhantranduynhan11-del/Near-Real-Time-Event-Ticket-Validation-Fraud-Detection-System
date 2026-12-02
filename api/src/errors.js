@@ -1,9 +1,6 @@
 'use strict';
 
-/**
- * Lỗi có mã HTTP + error.code ổn định cho giao diện (file 15 mục 0).
- * Handler chung ở index.js biến lỗi này thành JSON đúng dạng.
- */
+// Giao diện dựa vào error.code để nhận diện lỗi.
 class ApiError extends Error {
   constructor(status, code, message, details) {
     super(message);
@@ -42,7 +39,6 @@ function serviceUnavailable(message = 'Cơ sở dữ liệu hoặc hàng đợi 
   return new ApiError(503, 'SERVICE_UNAVAILABLE', message);
 }
 
-// Lỗi kết nối SQL Server / Kafka của driver: trả 503 thay vì 500.
 function isDependencyError(err) {
   if (!err) return false;
   const code = String(err.code || '');

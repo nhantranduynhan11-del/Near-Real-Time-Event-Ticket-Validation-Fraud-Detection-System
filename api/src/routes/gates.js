@@ -11,8 +11,7 @@ router.use(authenticate);
 
 const ID_RE = /^[A-Z0-9_]{1,20}$/;
 
-// Cả hai vai trò đều đọc được danh sách cổng: trang quét của GATE_OPERATOR
-// cần ô chọn cổng (file 15 mục 0, mục 4.2).
+// GATE_OPERATOR cũng cần danh sách cổng để chọn cổng trên trang quét.
 router.get('/', async (req, res, next) => {
   try {
     const pool = await db.getPool();

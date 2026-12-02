@@ -1,6 +1,6 @@
 'use strict';
 
-require('./config'); // ép TZ trước khi load module khác
+require('./config'); // Đặt múi giờ trước khi nạp các module khác.
 
 const path = require('path');
 const express = require('express');
@@ -16,7 +16,6 @@ app.disable('x-powered-by');
 
 app.use(express.json({ limit: '1mb' }));
 
-// Dashboard tĩnh — D sẽ thay nội dung public/index.html sau
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.use('/api/health', require('./routes/health'));
@@ -28,14 +27,12 @@ app.use('/api/events', require('./routes/events'));
 app.use('/api/scan', require('./routes/scan'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 
-// 404 cho route /api/*
 app.use('/api', (req, res) => {
   res.status(404).json({
     error: { code: 'NOT_FOUND', message: `Không có endpoint ${req.method} ${req.originalUrl}` },
   });
 });
 
-// Error handler chung: ApiError, JSON hỏng, lỗi kết nối DB/Kafka, còn lại 500.
 app.use(errorHandler);
 
 const server = app.listen(config.apiPort, () => {

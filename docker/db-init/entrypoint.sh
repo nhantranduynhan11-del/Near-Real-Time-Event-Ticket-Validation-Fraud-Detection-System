@@ -9,21 +9,18 @@ API_PASS="${DB_PASSWORD_API:-}"
 SPARK_USER="${SPARK_DB_USER:-}"
 SPARK_PASS="${SPARK_DB_PASSWORD:-}"
 
-# Validate API credentials.
 if [[ -n "$API_USER" && -z "$API_PASS" ]] ||
    [[ -z "$API_USER" && -n "$API_PASS" ]]; then
     echo "ERROR: DB_USER_API and DB_PASSWORD_API must both be set or both be empty." >&2
     exit 1
 fi
 
-# Validate Spark credentials.
 if [[ -n "$SPARK_USER" && -z "$SPARK_PASS" ]] ||
    [[ -z "$SPARK_USER" && -n "$SPARK_PASS" ]]; then
     echo "ERROR: SPARK_DB_USER and SPARK_DB_PASSWORD must both be set or both be empty." >&2
     exit 1
 fi
 
-# Validate dedicated login names.
 if [[ -n "$API_USER" && "$API_USER" != "api_user" ]]; then
     echo "ERROR: DB_USER_API must be api_user." >&2
     exit 1
@@ -48,7 +45,6 @@ run_sql -i /scripts/init.sql
 echo "db-init: loading seed.sql..."
 run_sql -i /scripts/seed.sql
 
-# Initialize API account independently.
 if [[ -n "$API_USER" && -n "$API_PASS" ]]; then
     echo "db-init: loading security_api.sql..."
 
@@ -61,7 +57,6 @@ else
     echo "db-init: API dedicated account disabled."
 fi
 
-# Initialize Spark account independently.
 if [[ -n "$SPARK_USER" && -n "$SPARK_PASS" ]]; then
     echo "db-init: loading security_spark.sql..."
 

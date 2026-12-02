@@ -10,7 +10,7 @@ function getPool() {
     poolPromise = new sql.ConnectionPool(config.db)
       .connect()
       .catch((err) => {
-        poolPromise = null; // cho phép thử lại lần sau
+        poolPromise = null; // Để lần gọi sau có thể kết nối lại.
         throw err;
       });
   }

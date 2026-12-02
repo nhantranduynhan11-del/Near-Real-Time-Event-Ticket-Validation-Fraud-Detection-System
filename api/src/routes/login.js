@@ -9,8 +9,7 @@ const { ApiError, badRequest } = require('../errors');
 
 const router = express.Router();
 
-// Hash giả để trường hợp không có username vẫn tốn thời gian bcrypt tương đương,
-// tránh lộ tài khoản có tồn tại hay không qua thời gian phản hồi.
+// Vẫn chạy bcrypt khi không tìm thấy tài khoản để giảm chênh lệch thời gian phản hồi.
 const DUMMY_HASH = '$2b$10$uFh.p9INxlgA5mFgk14A3efGe603s2Hc/oBhFCU0X2Gv6jJRPFWJa';
 
 router.post('/', async (req, res, next) => {
@@ -40,7 +39,6 @@ router.post('/', async (req, res, next) => {
     const user = result.recordset[0];
     const passwordOk = bcrypt.compareSync(body.password, user ? user.password_hash : DUMMY_HASH);
     if (!user || !passwordOk) {
-      // Một thông báo chung cho sai tên đăng nhập và sai mật khẩu.
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Sai tên đăng nhập hoặc mật khẩu.');
     }
 

@@ -1,7 +1,5 @@
 'use strict';
 
-// Ghim timezone VN cho toàn bộ tiến trình Node.
-// TZ env phải set trước khi bất kỳ module nào đọc Date.
 process.env.TZ = 'Asia/Ho_Chi_Minh';
 
 function parseIntEnv(name, fallback, min = 0) {
@@ -11,14 +9,12 @@ function parseIntEnv(name, fallback, min = 0) {
   return Number.isFinite(n) && n >= min ? n : NaN;
 }
 
-// jsonwebtoken hiểu chuỗi "43200" là 43200 ms, còn số 43200 là 43200 giây.
-// File 15 dùng JWT_EXPIRES_IN=12h; vẫn nhận dạng số giây cho dễ cấu hình.
+// jsonwebtoken đọc chuỗi '43200' theo mili giây. Đổi sang số để thư viện tính theo giây.
 function parseExpiresIn(raw) {
   if (/^\d+$/.test(raw)) return Number.parseInt(raw, 10);
   return raw;
 }
 
-// Tai khoan DB rieng cua API phai duoc cau hinh theo cap.
 function dbCredentials(env = process.env) {
   const user = env.DB_USER_API || '';
   const password = env.DB_PASSWORD_API || '';
@@ -46,8 +42,7 @@ const config = {
     options: {
       encrypt: (process.env.DB_ENCRYPT || 'false') === 'true',
       trustServerCertificate: true,
-      // mssql đọc DATETIME2 thành Date có thành phần UTC = giờ tường Việt Nam
-      // mà Spark ghi xuống (xem spark/silver_logic.py). Giữ true để không lệch 7 giờ.
+      // useUTC để mssql đưa giờ Việt Nam trong DATETIME2 vào các trường UTC của Date.
       useUTC: true,
     },
     pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
@@ -77,11 +72,6 @@ const config = {
   activeEventId: process.env.ACTIVE_EVENT_ID || 'EV001',
 };
 
-/**
- * Kiểm tra cấu hình bắt buộc trước khi mở cổng.
- * File 15 mục 0: QR_HMAC_SECRET rỗng thì API từ chối khởi động.
- * JWT_SECRET cũng bắt buộc, nếu thiếu thì mọi token đều không an toàn.
- */
 config.assertConfig = function assertConfig() {
   const problems = [];
 

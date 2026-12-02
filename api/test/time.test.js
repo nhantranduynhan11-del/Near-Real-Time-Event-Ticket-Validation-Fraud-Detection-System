@@ -17,7 +17,7 @@ test('toVietnamISO đổi instant UTC sang giờ Việt Nam kèm +07:00', () => 
 });
 
 test('dbToVietnamISO giữ nguyên giờ tường đã lưu, không cộng thêm 7 giờ', () => {
-  // mssql trả DATETIME2 thành Date có thành phần UTC = giờ tường Việt Nam.
+  // Mô phỏng Date mà mssql trả về khi cột DATETIME2 lưu 18:00 giờ Việt Nam.
   const fromDb = new Date(Date.UTC(2026, 11, 12, 18, 0, 0, 0));
   assert.equal(dbToVietnamISO(fromDb), '2026-12-12T18:00:00.000+07:00');
 });

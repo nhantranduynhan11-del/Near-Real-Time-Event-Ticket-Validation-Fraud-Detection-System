@@ -117,10 +117,7 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// PUT /api/events/:id — sửa tên, khung giờ, danh sách cổng (file 15 mục 4.1)
-// run_test_cases.sh dùng endpoint này để tạm đưa khung giờ về quanh hiện tại.
-// ---------------------------------------------------------------------------
+// run_test_cases.sh dùng endpoint này để đặt khung giờ sự kiện quanh thời điểm chạy test.
 router.put('/:id', async (req, res, next) => {
   try {
     const eventId = req.params.id;
@@ -171,7 +168,6 @@ router.put('/:id', async (req, res, next) => {
     const current = await loadEvent(pool, eventId);
     if (!current) throw notFound('EVENT_NOT_FOUND', 'Không có sự kiện này.');
 
-    // Tất cả cổng mới phải tồn tại trong bảng gate.
     const gateRequest = pool.request();
     const placeholders = gateIds.map((gateId, i) => {
       gateRequest.input(`g${i}`, sql.NVarChar(20), gateId);
@@ -188,7 +184,7 @@ router.put('/:id', async (req, res, next) => {
       ]);
     }
 
-    // Không được bỏ cổng đang là assigned_gate_id của vé (FK_ticket_event_gate).
+    // FK_ticket_event_gate chặn việc gỡ cổng đang được gán cho vé.
     const nextSet = new Set(gateIds);
     const removed = current.gate_ids.filter((g) => !nextSet.has(g));
     if (removed.length > 0) {

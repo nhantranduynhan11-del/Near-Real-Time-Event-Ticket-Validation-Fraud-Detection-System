@@ -4,13 +4,9 @@ const crypto = require('crypto');
 
 const TICKET_ID_RE = /^[A-Z0-9_]{1,20}$/;
 const SIGNATURE_BYTES = 16;
-const SIGNATURE_LENGTH = 22; // base64url(16 byte), bỏ dấu '='
+const SIGNATURE_LENGTH = 22; // 16 byte mã hóa base64url, bỏ phần đệm.
 
-/**
- * Chuỗi QR: `<ticket_id>.<chữ_ký>`.
- * Chữ ký = base64url(HMAC-SHA256(QR_HMAC_SECRET, ticket_id)), lấy 16 byte đầu.
- * Chỉ ký ticket_id; vé thuộc sự kiện nào do Spark tra DB (file 15 mục 0).
- */
+// QR chỉ ký ticket_id. Spark tra sự kiện của vé trong cơ sở dữ liệu.
 function signTicketQr(ticketId, secret) {
   if (!TICKET_ID_RE.test(ticketId)) {
     throw new Error('ticket_id không khớp ^[A-Z0-9_]{1,20}$');
@@ -27,11 +23,6 @@ function signTicketQr(ticketId, secret) {
   return `${ticketId}.${signature}`;
 }
 
-/**
- * Kiểm chữ ký của raw_qr_payload.
- * Trả ticket_id khi hợp lệ, null khi sai cấu trúc / sai chữ ký.
- * Cắt tại dấu '.' CUỐI CÙNG (file 15 mục 0).
- */
 function verifyTicketQr(payload, secret) {
   if (typeof payload !== 'string' || payload.length === 0) return null;
 

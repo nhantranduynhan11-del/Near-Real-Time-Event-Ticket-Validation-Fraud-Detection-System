@@ -26,11 +26,11 @@ BEGIN
 END;
 GO
 
--- Thu hoi cac quyen thua tu phien ban cu.
+-- Thu hồi các quyền đã cấp từ phiên bản cũ.
 REVOKE UPDATE, DELETE ON dbo.scan_event FROM spark_user;
 REVOKE SELECT, UPDATE, DELETE ON dbo.fraud_alert FROM spark_user;
 
--- Spark khong can truy cap truc tiep cac bang Gold.
+-- Spark cập nhật Gold qua dbo.usp_refresh_gold.
 REVOKE SELECT, INSERT, UPDATE, DELETE
 ON dbo.gold_event_stats FROM spark_user;
 
@@ -42,19 +42,16 @@ ON dbo.gold_alert FROM spark_user;
 
 REVOKE SELECT ON dbo.gate FROM spark_user;
 
--- Quyen can thiet cho Silver.
 GRANT SELECT, UPDATE ON dbo.ticket TO spark_user;
 GRANT SELECT, INSERT ON dbo.scan_event TO spark_user;
 GRANT INSERT ON dbo.fraud_alert TO spark_user;
 
--- Doc du lieu phuc vu kiem tra nghiep vu.
 GRANT SELECT ON dbo.[event] TO spark_user;
 GRANT SELECT ON dbo.event_gate TO spark_user;
 GRANT SELECT ON dbo.gate_travel_time TO spark_user;
 GRANT SELECT ON dbo.scanner TO spark_user;
 GRANT SELECT ON dbo.app_user TO spark_user;
 
--- Cap nhat Gold thong qua stored procedure.
 GRANT EXECUTE ON dbo.usp_refresh_gold TO spark_user;
 GO
 

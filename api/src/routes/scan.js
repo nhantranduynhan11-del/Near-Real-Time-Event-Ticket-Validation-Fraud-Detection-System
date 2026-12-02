@@ -16,11 +16,10 @@ router.use(authenticate);
 
 const ID_RE = /^[A-Z0-9_]{1,20}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SCAN_TTL_MS = 5 * 60 * 1000; // GET /scan/:id chỉ nhận mã còn trong 5 phút (file 15 mục 2.2)
+const SCAN_TTL_MS = 5 * 60 * 1000; // Thời hạn để thiết bị hỏi lại kết quả quét.
 const POLL_INTERVAL_MS = 100;
 
-// Bộ nhớ tạm: scan_event_id API đã cấp nhưng Silver chưa có dòng.
-// MVP chạy một thể hiện API nên đủ; API khởi động lại thì danh sách mất.
+// Giữ mã lượt quét trong lúc chờ Silver. Khởi động lại API sẽ mất danh sách này.
 const issuedScans = new Map();
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -59,7 +58,7 @@ function completedBody(row) {
     entry: row.scan_result === 'VALID' ? 'ALLOW' : 'DENY',
     alert_level: row.alert_level,
     alert_code: row.alert_code,
-    // Chỉ trả cổng đúng khi WRONG_GATE, để nhân viên chỉ khách sang cổng.
+    // Thiết bị dùng mã cổng này để hướng dẫn khách sang đúng cổng.
     ticket_assigned_gate_id: row.scan_result === 'WRONG_GATE' ? row.ticket_assigned_gate_id : null,
 
     previous_scan_gate_id: row.scan_result === 'USED' ? row.previous_scan_gate_id : null,
@@ -90,9 +89,6 @@ async function waitForScanEvent(pool, scanEventId) {
   return row;
 }
 
-// ---------------------------------------------------------------------------
-// POST /api/scan — nhận lượt quét, đẩy Kafka, chờ Spark ghi Silver
-// ---------------------------------------------------------------------------
 router.post('/', requireRole('GATE_OPERATOR'), async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -128,21 +124,18 @@ router.post('/', requireRole('GATE_OPERATOR'), async (req, res, next) => {
 
     if (details.length > 0) throw badRequest(details);
 
-    // 1. Kiểm chữ ký QR trước khi đẩy Kafka.
-    // Sai chữ ký / sai cấu trúc: vẫn đi tiếp với decode_error = true, ticket_id = null.
-    // Đây là kiểm tra toàn vẹn dữ liệu, không phải kết luận nghiệp vụ (file 15 mục 2.1).
+    // Vẫn gửi lượt quét có QR lỗi lên Kafka để Spark ghi nhận.
     let decodeError = body.decode_error;
     let ticketId = null;
     if (!decodeError) {
       const verifiedTicketId = verifyTicketQr(body.raw_qr_payload, config.qr.secret);
       if (verifiedTicketId) {
-        ticketId = verifiedTicketId; // ghi đè ticket_id client gửi
+        ticketId = verifiedTicketId;
       } else {
         decodeError = true;
       }
     }
 
-    // 2. Cổng và máy quét phải có thật, máy phải đặt đúng cổng.
     const pool = await db.getPool();
     const gate = await pool
       .request()
@@ -166,7 +159,6 @@ router.post('/', requireRole('GATE_OPERATOR'), async (req, res, next) => {
       );
     }
 
-    // 3. Sinh mã lượt quét và đẩy đúng 9 trường Bronze (file 13 phần A).
     const scanEventId = uuidv4();
     const receivedAt = toVietnamISO();
     const payload = {
@@ -192,12 +184,11 @@ router.post('/', requireRole('GATE_OPERATOR'), async (req, res, next) => {
 
     rememberScan(scanEventId, receivedAt);
 
-    // 4. Chờ tối đa SCAN_WAIT_MS để Spark ghi scan_event.
     let row = null;
     try {
       row = await waitForScanEvent(pool, scanEventId);
     } catch (err) {
-      // Đã nhận lượt quét rồi; lỗi đọc DB không được làm thiết bị gửi lại.
+      // Kafka đã nhận lượt quét. Trả 202 để thiết bị hỏi lại kết quả.
       console.error('[scan] Không đọc được kết quả, trả 202:', err.message);
     }
 
@@ -212,9 +203,7 @@ router.post('/', requireRole('GATE_OPERATOR'), async (req, res, next) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// GET /api/scan/:scan_event_id — thiết bị hỏi lại khi POST trả 202
-// ---------------------------------------------------------------------------
+// Thiết bị gọi endpoint này khi POST /api/scan trả 202.
 router.get('/:scan_event_id', requireRole('GATE_OPERATOR'), async (req, res, next) => {
   try {
     const rawId = req.params.scan_event_id;

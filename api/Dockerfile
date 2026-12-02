@@ -1,6 +1,6 @@
 FROM node:20-alpine
 
-# Alpine không có sẵn tzdata → cần cho TZ=Asia/Ho_Chi_Minh
+# Alpine cần tzdata để dùng múi giờ Asia/Ho_Chi_Minh.
 RUN apk add --no-cache tzdata
 
 WORKDIR /app

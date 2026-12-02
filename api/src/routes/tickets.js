@@ -142,9 +142,6 @@ async function gateInEvent(pool, eventId, gateId) {
   return result.recordset.length > 0;
 }
 
-// ---------------------------------------------------------------------------
-// GET /api/tickets — danh sách, phân trang, lọc (file 15 mục 3.2)
-// ---------------------------------------------------------------------------
 router.get('/', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   try {
     const { page, pageSize, offset } = parsePagination(req.query);
@@ -194,7 +191,7 @@ router.get('/', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
       }
       if (q) {
         request.input('q', sql.NVarChar(20), q);
-        // LEFT(...) thay vì LIKE để '_' trong mã vé không bị coi là ký tự đại diện.
+        // So sánh tiền tố trực tiếp vì LIKE coi '_' là ký tự đại diện.
         where.push('LEFT(ticket_id, LEN(@q)) = @q');
       }
       return { request, whereSql: where.length ? `WHERE ${where.join(' AND ')}` : '' };
@@ -225,9 +222,6 @@ router.get('/', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// GET /api/tickets/:id/qr — chuỗi QR đã ký (file 15 mục 3.8)
-// ---------------------------------------------------------------------------
 router.get('/:id/qr', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   try {
     const ticketId = requireTicketId(req.params.id, ':id');
@@ -244,9 +238,6 @@ router.get('/:id/qr', requireRole('EVENT_SUPERVISOR'), async (req, res, next) =>
   }
 });
 
-// ---------------------------------------------------------------------------
-// GET /api/tickets/:id — chi tiết + lịch sử quét
-// ---------------------------------------------------------------------------
 router.get('/:id', requireRole('GATE_OPERATOR', 'EVENT_SUPERVISOR'), async (req, res, next) => {
   try {
     const ticketId = requireTicketId(req.params.id, ':id');
@@ -279,9 +270,6 @@ router.get('/:id', requireRole('GATE_OPERATOR', 'EVENT_SUPERVISOR'), async (req,
   }
 });
 
-// ---------------------------------------------------------------------------
-// POST /api/tickets — tạo vé (file 15 mục 3.3)
-// ---------------------------------------------------------------------------
 router.post('/', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -342,9 +330,6 @@ router.post('/', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// PUT /api/tickets/:id — chỉ sửa assigned_gate_id (file 15 mục 3.4)
-// ---------------------------------------------------------------------------
 router.put('/:id', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   try {
     const ticketId = requireTicketId(req.params.id, ':id');
@@ -393,9 +378,6 @@ router.put('/:id', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// POST /api/tickets/:id/cancel — thu hồi vé (file 15 mục 3.5)
-// ---------------------------------------------------------------------------
 router.post('/:id/cancel', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   try {
     const ticketId = requireTicketId(req.params.id, ':id');
@@ -424,9 +406,6 @@ router.post('/:id/cancel', requireRole('EVENT_SUPERVISOR'), async (req, res, nex
   }
 });
 
-// ---------------------------------------------------------------------------
-// DELETE /api/tickets/:id — xóa vé chưa có lượt quét (file 15 mục 3.6)
-// ---------------------------------------------------------------------------
 router.delete('/:id', requireRole('EVENT_SUPERVISOR'), async (req, res, next) => {
   try {
     const ticketId = requireTicketId(req.params.id, ':id');

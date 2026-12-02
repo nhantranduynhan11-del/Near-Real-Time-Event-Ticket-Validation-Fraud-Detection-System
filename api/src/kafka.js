@@ -42,11 +42,7 @@ async function checkHealth() {
   }
 }
 
-/**
- * Đẩy scan event vào topic. Key = ticket_id (null thì không đặt key).
- * File 11 mục 5: khóa phân vùng theo ticket_id để mọi lượt quét
- * của cùng một vé đi vào cùng một partition → R3/R4 so đúng thứ tự.
- */
+// Dùng ticket_id làm key để các lượt quét của cùng một vé vào cùng partition và giữ thứ tự cho R3/R4.
 async function sendScanEvent(event) {
   await connectProducer();
   const key = event.ticket_id || null;
